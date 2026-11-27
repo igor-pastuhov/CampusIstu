@@ -1,0 +1,30 @@
+@page "/account"
+@model CampusIstu.Pages.Support.AccountModel
+@{
+    Layout = "/Pages/_Layout.cshtml";
+    ViewData["Title"] = "Аккаунт";
+}
+<section class="section ticket-panel">
+    <h1>Аккаунт</h1>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p>Вы вошли как @User.Identity.Name.</p>
+        <p><a href="/requests">Открыть заявки</a></p>
+        <form method="post" asp-page-handler="Logout">
+            <button class="button" type="submit">Выйти</button>
+        </form>
+    }
+    else
+    {
+        @if (Model.IsDemo)
+        {
+            <p>Демо-вход: <code>student</code> или <code>support</code>. Пароль <code>CampusDemo!2026</code>.</p>
+        }
+        <form method="post" class="ticket-form" asp-route-returnUrl="@Request.Query["ReturnUrl"]">
+            <div asp-validation-summary="All"></div>
+            <label>Логин <input asp-for="Login" autocomplete="username" required></label>
+            <label>Пароль <input asp-for="Password" type="password" autocomplete="current-password" required></label>
+            <button class="button" type="submit">Войти</button>
+        </form>
+    }
+</section>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · Кампус ИжГТУ</title>
+    <link rel="stylesheet" href="/site.css" asp-append-version="true">
+</head>
+<body>
+    <a class="skip" href="#main">К содержанию</a>
+    @await Html.PartialAsync("_Header")
+    <main id="main" class="shell">@RenderBody()</main>
+    @await Html.PartialAsync("_Footer")
+</body>
+</html>

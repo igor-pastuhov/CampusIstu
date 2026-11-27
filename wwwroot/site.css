@@ -30,3 +30,12 @@ footer{background:var(--navy);color:white;padding-block:2rem}footer strong{font-
 .schedule-filters{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1rem}
 .schedule-filters label{display:grid;gap:.3rem;font-weight:650}
 .schedule-filters select{font:inherit;padding:.6rem;border:1px solid #a6b5c5;border-radius:.4rem;background:white}
+.ticket-panel h1{font-size:clamp(2rem,6vw,4rem);letter-spacing:-.045em;line-height:1.1}
+.ticket-form{display:grid;max-width:38rem;gap:1rem;margin:1.25rem 0}
+.ticket-form label{display:grid;gap:.3rem;font-weight:650}
+.ticket-form button{justify-self:start}
+.ticket-form :is(input,select,textarea),.schedule-filters input{font:inherit;border:1px solid #a6b5c5;border-radius:.4rem;padding:.55rem .7rem;background:white}
+.ticket-form .validation-summary-valid{display:none}
+.ticket-list{display:grid;gap:.75rem}
+.ticket-list p,.ticket-description{overflow-wrap:anywhere;white-space:pre-wrap}
+.ticket-history{padding-left:1.5rem}

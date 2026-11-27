@@ -4,7 +4,15 @@
         <a href="/schedule">Расписание</a>
         <a href="/faculties">Факультеты</a>
         <a href="/#news">Новости</a>
+        <a href="/requests">Заявки</a>
         <a href="/contacts">Контакты</a>
     </nav>
-    <a class="official" href="/admissions">Абитуриентам</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="official" href="/account">@User.Identity.Name</a>
+    }
+    else
+    {
+        <a class="official" href="/admissions">Абитуриентам</a>
+    }
 </header>

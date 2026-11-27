@@ -1,0 +1,95 @@
+@page "/requests/{id:int?}"
+@using CampusIstu.Data
+@using CampusIstu.Pages.Support
+@model RequestsModel
+@{
+    Layout = "/Pages/_Layout.cshtml";
+    ViewData["Title"] = "Заявки";
+}
+<section class="section ticket-panel">
+@if (Model.NewForm)
+{
+    <a class="back" href="/requests">Мои заявки</a>
+    <h1>Новая заявка</h1>
+    <form method="post" action="/requests/new?handler=Create" class="ticket-form">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All"></div>
+        <label>Категория <select asp-for="Input.Category" required>
+            <option value="">Выберите категорию</option>
+            @foreach (var category in RequestsModel.Categories) { <option>@category</option> }
+        </select></label>
+        <label>Аудитория <input asp-for="Input.Room" required maxlength="40" placeholder="Например, 2–305"></label>
+        <label>Что случилось <textarea asp-for="Input.Description" required maxlength="2000" rows="5"></textarea></label>
+        <button class="button" type="submit">Отправить заявку</button>
+    </form>
+}
+else if (Model.Item is { } ticket)
+{
+    <a class="back" href="/requests">К списку заявок</a>
+    <h1>Заявка №@ticket.Id</h1>
+    <p><strong>@RequestsModel.Label(ticket.Status)</strong> · @ticket.Category · Аудитория @ticket.Room</p>
+    <p class="ticket-description">@ticket.Description</p>
+    <p>Приоритет: @ticket.Priority</p>
+    @if (ticket.AssigneeName is not null) { <p>Исполнитель: @ticket.AssigneeName</p> }
+    @if (Model.IsStaff && ticket.Status == TicketStatus.New)
+    {
+        <form method="post" action="/requests/@ticket.Id?handler=Update" class="ticket-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="version" value="@ticket.Version">
+            <label>Исполнитель <select name="assignee">
+                <option value="">Я возьму в работу</option>
+                @foreach (var person in Model.StaffMembers) { <option value="@person.Key">@person.Value</option> }
+            </select></label>
+            <label>Приоритет <select name="priority">
+                @foreach (var priority in RequestsModel.Priorities) { <option>@priority</option> }
+            </select></label>
+            <button class="button" type="submit" name="operation" value="assign">Назначить и взять в работу</button>
+        </form>
+    }
+    @if (Model.CanClose(ticket))
+    {
+        <form method="post" action="/requests/@ticket.Id?handler=Update" class="ticket-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="version" value="@ticket.Version">
+            <label>Результат работы <textarea name="comment" required maxlength="1000" rows="3"></textarea></label>
+            <button class="button" type="submit" name="operation" value="close">Закрыть заявку</button>
+        </form>
+    }
+    <h2>История</h2>
+    <ol class="ticket-history">
+        @foreach (var entry in ticket.History)
+        {
+            <li><strong>@entry.Actor</strong> <time datetime="@entry.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@entry.CreatedAt.ToString("dd.MM.yyyy HH:mm") UTC</time><p>@entry.Text</p></li>
+        }
+    </ol>
+}
+else
+{
+    <h1>@(Model.IsStaff ? "Очередь заявок" : "Мои заявки")</h1>
+    @if (!Model.IsStaff) { <p><a class="button" href="/requests/new">Создать заявку</a></p> }
+    <form class="schedule-filters" method="get" action="/requests">
+        <label>Поиск <input name="query" type="search" maxlength="100" value="@Model.Query" placeholder="Аудитория, категория или текст"></label>
+        <label>Статус <select asp-for="Status" name="status">
+            <option value="">Все</option>
+            @foreach (var status in Enum.GetValues<TicketStatus>())
+            { <option value="@status">@RequestsModel.Label(status)</option> }
+        </select></label>
+        <label>Приоритет <select asp-for="Priority" name="priority">
+            <option value="">Все</option>
+            @foreach (var priority in RequestsModel.Priorities) { <option>@priority</option> }
+        </select></label>
+        <button class="button" type="submit">Найти</button>
+    </form>
+    @if (Model.Tickets.Count == 0) { <p>Заявок не найдено.</p> }
+    <div class="ticket-list">
+        @foreach (var entry in Model.Tickets)
+        {
+            <a class="card" href="/requests/@entry.Id">
+                <span>№@entry.Id · @RequestsModel.Label(entry.Status) · @entry.Priority</span>
+                <h3>@entry.Category · @entry.Room</h3>
+                <p>@entry.Description</p>
+            </a>
+        }
+    </div>
+}
+</section>
