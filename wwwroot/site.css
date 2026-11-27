@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#172738;--navy:#122a43;--paper:#f4f7fa;--blue:#125b83;--cyan:#67dce2;--line:#d7e0e9}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 "Segoe UI",Arial,sans-serif}
+a{color:var(--blue);text-underline-offset:.22em} a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e39523;outline-offset:4px}
+.shell{width:min(1180px,calc(100% - 3rem));margin-inline:auto}
+.skip{position:absolute;top:-100px}.skip:focus{top:.5rem;background:white;padding:.75rem;z-index:3}
+.header{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;min-height:5.2rem}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;color:var(--navy)}.brand strong{font-size:1.65rem;letter-spacing:-.05em}.brand strong span{color:#08788c}.brand>span{border-left:1px solid var(--line);padding-left:.7rem}
+nav{display:flex;gap:1.5rem;flex-wrap:wrap}nav a,.official{color:var(--ink);font-weight:650;text-decoration:none}nav a:hover,.official:hover{text-decoration:underline}
+.official{border:1px solid var(--line);padding:.55rem .85rem;border-radius:.45rem}
+.hero{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:1rem;background:var(--navy);color:white}
+.hero-copy{padding:clamp(2rem,5vw,4.2rem);align-self:center}.subtitle{color:#beeff2;margin:0 0 1.1rem}
+h1,h2,h3,p,figure{margin-top:0}h1{font-size:clamp(3.4rem,7vw,6.2rem);line-height:.95;letter-spacing:-.07em;margin-bottom:1.35rem}h1 span{color:var(--cyan)}.hero-copy>p:not(.subtitle){max-width:28ch;font-size:1.12rem;margin-bottom:1.5rem}
+figure{margin:0;position:relative;min-height:19rem}figure img{width:100%;height:100%;object-fit:cover;position:absolute}figcaption{position:absolute;bottom:1rem;left:1rem;background:#122a43;color:white;padding:.35rem .65rem;border-radius:.35rem}
+.button{display:inline-flex;align-items:center;justify-content:center;padding:.7rem 1.08rem;border:0;border-radius:.4rem;background:var(--cyan);color:#102c3d;font:inherit;font-weight:750;text-decoration:none;cursor:pointer}.button:hover{background:#a5eced}
+.search{margin-top:1.25rem;background:white;border:1px solid var(--line);border-radius:.75rem;padding:1rem 1.25rem}.search label{font-weight:700;display:block;margin-bottom:.4rem}.search form div{display:flex;gap:.7rem}.search input{min-width:0;flex:1;border:1px solid #a6b5c5;border-radius:.4rem;padding:.65rem .8rem;font:inherit}
+.section{margin-block:3rem}.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem; flex-wrap:wrap;margin-bottom:1rem}h2{font-size:clamp(1.8rem,4vw,2.55rem);line-height:1.15;letter-spacing:-.035em;margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}.card{display:block;background:white;border:1px solid var(--line);border-radius:.65rem;color:var(--ink);text-decoration:none;padding:1.2rem}.card:hover{border-color:var(--blue)}.card:hover h3{text-decoration:underline}.card span{color:var(--blue);font-weight:700;font-size:.88rem}.card h3{margin:.35rem 0;font-size:1.18rem}.card p{margin:0;color:#40546a}.news{border-top:3px solid #138a9c}
+footer{background:var(--navy);color:white;padding-block:2rem}footer strong{font-size:1.2rem}footer p{margin:.3rem 0}footer a{color:#beeff2}
+@media(max-width:760px){.header{padding-block:1rem;flex-wrap:wrap;gap:.75rem}.header nav{order:3;width:100%;gap:1rem}.hero{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.shell{width:calc(100% - 1.5rem)}.grid{grid-template-columns:1fr}}
+.back{display:inline-block;margin:1rem 0;color:var(--blue);font-weight:650}
+.section-banner{background:var(--navy);color:white;padding:clamp(1.5rem,5vw,4rem);border-radius:1rem}
+.section-banner h1{font-size:clamp(2.3rem,6vw,4.5rem);letter-spacing:-.045em;line-height:1.04;overflow-wrap:anywhere}
+.section-banner p:last-child{margin-bottom:0}
+.detail-grid,.lesson-list{display:grid;gap:1rem}
+.detail-grid h2{font-size:1.35rem;margin-bottom:.5rem}
+.related{border-top:1px solid var(--line);padding:1.2rem 0;margin-bottom:1rem}
+.schedule-filters{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1rem}
+.schedule-filters label{display:grid;gap:.3rem;font-weight:650}
+.schedule-filters select{font:inherit;padding:.6rem;border:1px solid #a6b5c5;border-radius:.4rem;background:white}

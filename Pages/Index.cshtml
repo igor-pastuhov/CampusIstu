@@ -1,0 +1,73 @@
+@page
+@model CampusIstu.Pages.IndexModel
+@using CampusIstu.Pages
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Кампус ИжГТУ</title>
+    <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+    <a class="skip" href="#main">К содержанию</a>
+    @await Html.PartialAsync("_Header")
+    <main id="main" class="shell">
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <p class="subtitle">Ижевск · Университет имени М. Т. Калашникова</p>
+                <h1 id="hero-title">Кампус<br>ИжГТУ<span>.</span></h1>
+                <p>Поступление, расписание и новости университета.</p>
+                <a class="button" href="/admissions">Поступить в ИжГТУ</a>
+            </div>
+            <figure>
+                <img src="/campus.jpg" alt="Главный корпус ИжГТУ">
+                <figcaption>Главный корпус · Ижевск</figcaption>
+            </figure>
+        </section>
+        <section class="search" aria-label="Поиск">
+            <form method="get" action="/#results" role="search">
+                <label for="q">Поиск по разделам и новостям</label>
+                <div><input id="q" name="q" type="search" placeholder="Например, расписание" value="@Model.Q" maxlength="120" required>
+                <button class="button" type="submit">Найти</button></div>
+            </form>
+        </section>
+        @if (!string.IsNullOrEmpty(Model.Q))
+        {
+            <section class="section" id="results">
+                <div class="section-head"><h2>Результаты поиска</h2><a href="/">Сбросить поиск</a></div>
+                <p>По запросу «@Model.Q» найдено: @Model.Results.Count.</p>
+                @if (Model.Results.Count == 0)
+                {
+                    <p>Попробуйте другое слово, например «практик» или «поступление».</p>
+                }
+                <div class="grid">
+                    @foreach (var entry in Model.Results)
+                    {
+                        <a class="card" href="@entry.Url"><span>@entry.Group</span><h3>@entry.Title</h3><p>@entry.Description</p></a>
+                    }
+                </div>
+            </section>
+        }
+        <section class="section" id="services">
+            <div class="section-head"><h2>Разделы</h2></div>
+            <div class="grid">
+                @foreach (var entry in IndexModel.Services)
+                {
+                    <a class="card" href="@entry.Url"><span>@entry.Group</span><h3>@entry.Title</h3><p>@entry.Description</p></a>
+                }
+            </div>
+        </section>
+        <section class="section" id="news">
+            <div class="section-head"><h2>Новости и события</h2></div>
+            <div class="grid">
+                @foreach (var entry in IndexModel.News)
+                {
+                    <a class="card news" href="@entry.Url"><span>@entry.Date · @entry.Group</span><h3>@entry.Title</h3><p>@entry.Description</p></a>
+                }
+            </div>
+        </section>
+    </main>
+    @await Html.PartialAsync("_Footer")
+</body>
+</html>

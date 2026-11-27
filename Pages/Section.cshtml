@@ -1,0 +1,79 @@
+@page "/{**slug}"
+@model CampusIstu.Pages.SectionModel
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@Model.Entry.Title · Кампус ИжГТУ</title>
+    <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+    <a class="skip" href="#main">К содержанию</a>
+    @await Html.PartialAsync("_Header")
+    <main class="shell" id="main">
+        <a class="back" href="@(Model.Entry.Date is null ? "/#services" : "/#news")">@(Model.Entry.Date is null ? "Все разделы" : "Все новости")</a>
+        <section class="section-banner">
+            <p class="subtitle">@Model.Entry.Group @Model.Entry.Date</p>
+            <h1>@Model.Entry.Title</h1>
+            <p>@Model.Entry.Description</p>
+        </section>
+        @if (Model.Entry.Url == "/schedule")
+        {
+            <section class="section">
+                <h2>Найти занятия</h2>
+                <p>Демонстрационное расписание. Группы, аудитории и время приведены для примера.</p>
+                <form class="schedule-filters" method="get" action="/schedule">
+                    <label>Группа
+                        <select name="group">
+                            @foreach (var group in CampusIstu.Pages.SectionModel.Groups)
+                            {
+                                <option value="@group" selected="@(group == Model.Group)">@group</option>
+                            }
+                        </select>
+                    </label>
+                    <label>День
+                        <select name="day">
+                            <option value="">Все дни</option>
+                            @foreach (var day in CampusIstu.Pages.SectionModel.Days)
+                            {
+                                <option value="@day" selected="@(day == Model.Day)">@day</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="button" type="submit">Показать</button>
+                </form>
+                @if (Model.Lessons.Count == 0)
+                {
+                    <p>Для выбранного дня занятий нет.</p>
+                }
+                else
+                {
+                    <div class="lesson-list">
+                        @foreach (var lesson in Model.Lessons)
+                        {
+                            <article class="card"><span>@lesson.Day · @lesson.Time</span><h3>@lesson.Subject</h3><p>Аудитория @lesson.Room</p></article>
+                        }
+                    </div>
+                }
+            </section>
+        }
+        else
+        {
+            <div class="section detail-grid">
+                @foreach (var block in Model.Blocks)
+                {
+                    <article class="card"><h2>@block.Title</h2><p>@block.Text</p></article>
+                }
+            </div>
+        }
+        <nav class="related" aria-label="Другие разделы">
+            @foreach (var entry in CampusIstu.Pages.IndexModel.Services.Where(item => item.Url != Model.Entry.Url))
+            {
+                <a href="@entry.Url">@entry.Title</a>
+            }
+        </nav>
+    </main>
+    @await Html.PartialAsync("_Footer")
+</body>
+</html>
