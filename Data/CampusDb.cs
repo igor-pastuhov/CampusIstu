@@ -6,6 +6,7 @@ namespace CampusIstu.Data;
 public class CampusDb(DbContextOptions<CampusDb> options) : IdentityDbContext(options)
 {
     public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<Booking> Bookings => Set<Booking>();
 }
 
 public enum TicketStatus

@@ -91,6 +91,52 @@ def verify(base):
     print("Passed: login, CSRF, student isolation, filtering, concurrent assignment, closure, history, CSS")
 
 
+def verify_booking(base):
+    from datetime import datetime, timedelta, timezone
+
+    day = (datetime.now(timezone(timedelta(hours=4))).date() + timedelta(days=2)).isoformat()
+    first, second, staff = (Session(base) for _ in range(3))
+    for client, user in zip((first, second, staff), ("student", "student2", "support")):
+        client.login(user)
+
+    reserve = "/booking?handler=Reserve"
+    tokens = [client.token("/booking") for client in (first, second, staff)]
+
+    def book(client, token, start, end, **extra):
+        return client.request(reserve, {
+            "__RequestVerificationToken": token, "resource": "1", "day": day,
+            "start": start, "end": end, **extra,
+        })
+
+    assert book(first, tokens[0], "09:15", "10:00")[0] == 400
+    assert book(first, tokens[0], "08:00", "13:00")[0] == 400
+    assert book(first, tokens[0], "12:00", "13:00", maintenance="true", reason="Проверка")[0] == 403
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        first_future = pool.submit(book, first, tokens[0], "10:00", "11:00")
+        second_future = pool.submit(book, second, tokens[1], "10:30", "11:30")
+        results = [first_future.result(), second_future.result()]
+    assert sorted(result[0] for result in results) == [200, 409], [result[0] for result in results]
+    assert "Этот интервал уже занят" in next(result[1] for result in results if result[0] == 409)
+    winner_index = next(index for index, result in enumerate(results) if result[0] == 200)
+    winner, loser = (first, second) if winner_index == 0 else (second, first)
+    body = results[winner_index][1]
+    match = re.search(r'action="([^"]*handler=Cancel[^"]*)"', body)
+    assert match, body[-3000:]
+    cancel = match[1]
+    denied = loser.request(cancel, {"__RequestVerificationToken": tokens[1 - winner_index]})
+    assert denied[0] == 404
+    cancelled = winner.request(cancel, {"__RequestVerificationToken": tokens[winner_index]})
+    assert cancelled[0] == 200 and "Отменено" in cancelled[1]
+    assert book(loser, tokens[1 - winner_index], "10:00", "11:30")[0] == 200
+    assert book(loser, tokens[1 - winner_index], "11:30", "12:00")[0] == 200
+    assert book(staff, tokens[2], "13:00", "14:00", maintenance="true", reason="Замена лампы")[0] == 200
+    assert book(loser, tokens[1 - winner_index], "13:30", "14:30")[0] == 409
+    calendar = first.request(f"/booking?resource=1&week={day}")[1]
+    assert "Закрыто" in calendar and "Замена лампы" not in calendar
+    print("Passed: booking permissions, duration, overlap race, cancellation, adjacent slots, maintenance")
+
+
 def main():
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -118,6 +164,7 @@ def main():
                 else:
                     raise RuntimeError("Server did not start")
                 verify(base)
+                verify_booking(base)
             except Exception:
                 print(log_path.read_text(encoding="utf-8", errors="replace"))
                 raise

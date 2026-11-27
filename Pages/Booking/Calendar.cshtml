@@ -1,0 +1,82 @@
+@page "/booking"
+@model CampusIstu.Pages.Booking.CalendarModel
+@using CampusIstu.Pages.Booking
+@{
+    Layout = "/Pages/_Layout.cshtml";
+    ViewData["Title"] = "Бронирование";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+}
+<section class="section ticket-panel">
+    <h1>Бронирование</h1>
+    <p>Демонстрационные аудитории и оборудование. Время Ижевска.</p>
+    @if (Model.Notice is { } notice) { <p class="booking-notice" role="status">@notice</p> }
+    @if (Model.Error is { } error) { <p class="booking-notice error" role="alert">@error</p> }
+    <form method="get" action="/booking" class="schedule-filters">
+        <label>Ресурс <select name="resource">
+        @foreach (var resource in CalendarModel.Resources)
+        {
+            <option value="@resource.Id" selected="@(resource.Id == Model.Selected.Id)">@resource.Type · @resource.Name</option>
+        }
+        </select></label>
+        <label>Дата недели <input name="week" type="date" min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.LastDay.ToString("yyyy-MM-dd")" value="@((Model.Week < Model.Today ? Model.Today : Model.Week).ToString("yyyy-MM-dd"))"></label>
+        <button class="button" type="submit">Показать неделю</button>
+    </form>
+    <h2>@Model.Selected.Name</h2>
+    <p>@Model.Selected.Description</p>
+    <div class="booking-calendar">
+        @foreach (var day in Model.Calendar)
+        {
+            <article class="card">
+                <h3>@day.Day.ToString("ddd, dd.MM", culture)</h3>
+                @if (day.Day < Model.Today || day.Day > Model.LastDay)
+                {
+                    <p>Недоступно</p>
+                }
+                else
+                {
+                    @foreach (var period in day.Periods)
+                    {
+                        var elapsed = day.Day == Model.Today && period.End <= CalendarModel.CampusNow.TimeOfDay.TotalMinutes;
+                        <p>@CalendarModel.Time(period.Start)–@CalendarModel.Time(period.End)<br><strong>@(elapsed ? "Время прошло" : period.Status)</strong></p>
+                    }
+                }
+            </article>
+        }
+    </div>
+    <section class="section">
+        <h2>Забронировать</h2>
+        <p>С 08:00 до 20:00. Шаг — 30 минут. Одна бронь — до трёх часов.</p>
+        <form class="ticket-form" method="post" asp-page-handler="Reserve">
+            <input type="hidden" name="resource" value="@Model.Selected.Id">
+            <label>День <input type="date" name="day" min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.LastDay.ToString("yyyy-MM-dd")" value="@((Model.Week < Model.Today ? Model.Today : Model.Week).ToString("yyyy-MM-dd"))" required></label>
+            <label>Начало <input type="time" name="start" min="08:00" max="19:30" step="1800" required></label>
+            <label>Конец <input type="time" name="end" min="08:30" max="20:00" step="1800" required></label>
+            @if (Model.IsStaff)
+            {
+                <label class="maintenance-toggle"><input type="checkbox" name="maintenance" value="true"> Закрыть ресурс для обслуживания</label>
+                <label>Причина закрытия <input name="reason" maxlength="160"></label>
+            }
+            <button class="button" type="submit">Сохранить</button>
+        </form>
+    </section>
+    <section class="section">
+        <h2>Моя история</h2>
+        @if (Model.History.Count == 0) { <p>Бронирований пока нет.</p> }
+        <div class="ticket-list">
+            @foreach (var booking in Model.History)
+            {
+                <article class="card">
+                    <h3>@CalendarModel.ResourceName(booking.ResourceId)</h3>
+                    <p>@booking.Day.ToString("dd.MM.yyyy") · @CalendarModel.Time(booking.StartMinute)–@CalendarModel.Time(booking.EndMinute)</p>
+                    <p>@(booking.Cancelled ? "Отменено" : booking.Maintenance ? "Обслуживание" : "Подтверждено") @booking.Reason</p>
+                    @if (!booking.Cancelled && CalendarModel.IsUpcoming(booking))
+                    {
+                        <form method="post" asp-page-handler="Cancel" asp-route-id="@booking.Id">
+                            <button class="button" type="submit">Отменить</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+</section>

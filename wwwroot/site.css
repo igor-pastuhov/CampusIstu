@@ -39,3 +39,9 @@ footer{background:var(--navy);color:white;padding-block:2rem}footer strong{font-
 .ticket-list{display:grid;gap:.75rem}
 .ticket-list p,.ticket-description{overflow-wrap:anywhere;white-space:pre-wrap}
 .ticket-history{padding-left:1.5rem}
+.booking-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.5rem}
+.booking-calendar .card{padding:.65rem}.booking-calendar .card p{margin:.45rem 0}
+.booking-notice{padding:.75rem;border-left:4px solid #08788c;background:white}
+.booking-notice.error{border-color:#aa3030}
+.ticket-form .maintenance-toggle{display:flex;align-items:center;gap:.5rem}
+@media(max-width:900px){.booking-calendar{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}}
