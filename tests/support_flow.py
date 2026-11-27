@@ -137,6 +137,63 @@ def verify_booking(base):
     print("Passed: booking permissions, duration, overlap race, cancellation, adjacent slots, maintenance")
 
 
+def verify_linked_maintenance(base):
+    from datetime import datetime, timedelta, timezone
+
+    date = (datetime.now(timezone(timedelta(hours=4))).date() + timedelta(days=3)).isoformat()
+    student, other, staff = (Session(base) for _ in range(3))
+    for client, name in zip((student, other, staff), ("student", "student2", "support")):
+        client.login(name)
+
+    status, _, url = student.request("/requests/new?handler=Create", {
+        "__RequestVerificationToken": student.token("/requests/new"), "Input.Category": "Компьютеры",
+        "Input.Room": "2-305", "Input.Description": "Проектор не включается", "Input.ResourceId": "4",
+    })
+    ticket = urllib.parse.urlsplit(url).path
+    assert status == 200 and re.fullmatch(r"/requests/\d+", ticket), (status, ticket)
+    assert "Портативный проектор" in student.request(ticket)[1]
+
+    def reserve(start, end):
+        return other.request("/booking?handler=Reserve", {
+            "__RequestVerificationToken": other.token("/booking"), "resource": "4",
+            "day": date, "start": start, "end": end,
+        })
+
+    assert reserve("10:00", "11:00")[0] == 200
+    maintenance = ticket + "?handler=Maintenance"
+    fields = {"version": "0", "day": date, "start": "10:30", "end": "11:30"}
+    assert student.request(maintenance, dict(fields, __RequestVerificationToken=student.token("/requests/new")))[0] == 403
+    token = staff.token(ticket)
+    status, body, _ = staff.request(maintenance, dict(fields, __RequestVerificationToken=token))
+    assert status == 409 and "Этот интервал уже занят" in body, (status, body[-2000:])
+    assert "Обслуживание назначено" not in student.request(ticket)[1]
+    assert "Обслуживание назначено" not in student.request("/notifications")[1]
+
+    fields.update(start="11:00", end="12:00", __RequestVerificationToken=token)
+    status, body, _ = staff.request(maintenance, fields)
+    assert status == 200 and "Обслуживание назначено" in body, (status, body[-2000:])
+    assert f'/booking?resource=4&week={date}' in body
+    assert reserve("11:30", "12:30")[0] == 409
+    assert "Закрыто" in other.request(f"/booking?resource=4&week={date}")[1]
+
+    _, notices, _ = student.request("/notifications")
+    read = re.search(r'action="([^"]*handler=Read[^"]*)"', notices)[1]
+    assert "Обслуживание назначено" in notices
+    assert "Обслуживание назначено" not in other.request("/notifications")[1]
+    assert other.request(read, {"__RequestVerificationToken": other.token("/booking")})[0] == 404
+    status, _, target = student.request(read, {"__RequestVerificationToken": student.token("/notifications")})
+    assert status == 200 and target.endswith(ticket)
+    assert "Прочитано" in student.request("/notifications")[1]
+
+    _, calendar, _ = staff.request(f"/booking?resource=4&week={date}")
+    cancel = re.search(r'action="([^"]*handler=Cancel[^"]*)"', calendar)[1]
+    assert staff.request(cancel, {"__RequestVerificationToken": staff.token("/booking")})[0] == 200
+    assert "Обслуживание отменено" in student.request(ticket)[1]
+    assert "Обслуживание отменено" in student.request("/notifications")[1]
+    assert reserve("11:30", "12:30")[0] == 200
+    print("Passed: linked maintenance, rollback on overlap, private notifications, read and cancellation")
+
+
 def main():
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -165,6 +222,7 @@ def main():
                     raise RuntimeError("Server did not start")
                 verify(base)
                 verify_booking(base)
+                verify_linked_maintenance(base)
             except Exception:
                 print(log_path.read_text(encoding="utf-8", errors="replace"))
                 raise

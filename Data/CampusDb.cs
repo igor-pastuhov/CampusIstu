@@ -7,6 +7,7 @@ public class CampusDb(DbContextOptions<CampusDb> options) : IdentityDbContext(op
 {
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<PortalNotification> Notifications => Set<PortalNotification>();
 }
 
 public enum TicketStatus
@@ -18,6 +19,7 @@ public class Ticket
 {
     public int Id { get; set; }
     public required string OwnerId { get; set; }
+    public int? ResourceId { get; set; }
     public string? AssigneeId { get; set; }
     public string? AssigneeName { get; set; }
     public required string Category { get; set; }

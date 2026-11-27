@@ -18,6 +18,10 @@
             <option value="">Выберите категорию</option>
             @foreach (var category in RequestsModel.Categories) { <option>@category</option> }
         </select></label>
+        <label>Ресурс <select asp-for="Input.ResourceId">
+            <option value="">Без привязки</option>
+            @foreach (var resource in BookingRules.Resources) { <option value="@resource.Id">@resource.Name</option> }
+        </select></label>
         <label>Аудитория <input asp-for="Input.Room" required maxlength="40" placeholder="Например, 2–305"></label>
         <label>Что случилось <textarea asp-for="Input.Description" required maxlength="2000" rows="5"></textarea></label>
         <button class="button" type="submit">Отправить заявку</button>
@@ -54,6 +58,31 @@ else if (Model.Item is { } ticket)
             <label>Результат работы <textarea name="comment" required maxlength="1000" rows="3"></textarea></label>
             <button class="button" type="submit" name="operation" value="close">Закрыть заявку</button>
         </form>
+    }
+    @if (ticket.ResourceId is int resourceId)
+    {
+        <h2>Обслуживание ресурса</h2>
+        <p><a href="/booking?resource=@resourceId">@BookingRules.ResourceName(resourceId) · календарь</a></p>
+        @foreach (var window in Model.MaintenanceWindows)
+        {
+            <p><a href="@BookingRules.CalendarUrl(resourceId, window.Day)">@BookingRules.Interval(window)</a>
+                · @(window.Cancelled ? "Отменено" : "Обслуживание")</p>
+        }
+        @if (Model.MaintenanceError is { } error)
+        {
+            <p class="booking-notice error" role="alert">@error</p>
+        }
+        @if (Model.IsStaff && ticket.Status != TicketStatus.Closed)
+        {
+            <form method="post" action="/requests/@ticket.Id?handler=Maintenance" class="ticket-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="version" value="@ticket.Version">
+                <label>День обслуживания <input name="day" type="date" min="@BookingRules.Today.ToString("yyyy-MM-dd")" max="@BookingRules.LastDay.ToString("yyyy-MM-dd")" required></label>
+                <label>Начало <input name="start" type="time" min="08:00" max="19:30" step="1800" required></label>
+                <label>Конец <input name="end" type="time" min="08:30" max="20:00" step="1800" required></label>
+                <button class="button" type="submit">Закрыть ресурс на обслуживание</button>
+            </form>
+        }
     }
     <h2>История</h2>
     <ol class="ticket-history">

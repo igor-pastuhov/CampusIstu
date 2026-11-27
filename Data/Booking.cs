@@ -6,6 +6,8 @@ public class Booking
 {
     public int Id { get; set; }
     public int ResourceId { get; set; }
+    public int? TicketId { get; set; }
+    public Ticket? Ticket { get; set; }
     public required string OwnerId { get; set; }
     public DateOnly Day { get; set; }
     public int StartMinute { get; set; }

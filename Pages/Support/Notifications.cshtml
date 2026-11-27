@@ -1,0 +1,22 @@
+@page "/notifications"
+@model CampusIstu.Pages.Support.NotificationsModel
+@{
+    Layout = "/Pages/_Layout.cshtml";
+    ViewData["Title"] = "Уведомления";
+}
+<section class="section ticket-panel">
+    <h1>Уведомления</h1>
+    @if (Model.Items.Count == 0) { <p>Пока ничего нового.</p> }
+    <div class="ticket-list">
+        @foreach (var item in Model.Items)
+        {
+            <article class="card">
+                <span>@(item.IsRead ? "Прочитано" : "Новое") · @item.CreatedAt.AddHours(4).ToString("dd.MM.yyyy HH:mm")</span>
+                <p>@item.Text</p>
+                <form method="post" asp-page-handler="Read" asp-route-id="@item.Id">
+                    <button class="button" type="submit">Открыть</button>
+                </form>
+            </article>
+        }
+    </div>
+</section>

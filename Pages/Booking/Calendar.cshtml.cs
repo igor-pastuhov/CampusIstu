@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.Sqlite;
+using static CampusIstu.Data.BookingRules;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusIstu.Pages.Booking;
@@ -11,29 +11,13 @@ namespace CampusIstu.Pages.Booking;
 [Authorize(Roles = "Student,Staff")]
 public class CalendarModel(CampusDb db, UserManager<IdentityUser> users) : PageModel
 {
-    public record Resource(int Id, string Name, string Type, string Description);
     public record Period(int Start, int End, string Status);
     public record CalendarDay(DateOnly Day, IReadOnlyList<Period> Periods);
 
-    public static IReadOnlyList<Resource> Resources { get; } =
-    [
-        new(1, "Аудитория 2–305", "Аудитория", "Компьютерный класс на 20 мест."),
-        new(2, "Аудитория 1–208", "Аудитория", "Переговорная на 8 мест."),
-        new(3, "Аудитория 4–102", "Аудитория", "Проектор и 24 места."),
-        new(4, "Портативный проектор", "Оборудование", "Комплект с кабелем HDMI.")
-    ];
-
-    public const int Opens = 8 * 60;
-    public const int Closes = 20 * 60;
-    public const int Step = 30;
-    private const int MaxDuration = 180;
-    public static DateTime CampusNow => DateTime.UtcNow.AddHours(4);
     public bool IsStaff => User.IsInRole(DemoAccounts.Staff);
     private string UserId => users.GetUserId(User)!;
     public Resource Selected { get; private set; } = Resources[0];
     public DateOnly Week { get; private set; }
-    public DateOnly Today => DateOnly.FromDateTime(CampusNow);
-    public DateOnly LastDay => Today.AddDays(90);
     public IReadOnlyList<CalendarDay> Calendar { get; private set; } = [];
     public IReadOnlyList<CampusIstu.Data.Booking> History { get; private set; } = [];
 
@@ -52,33 +36,20 @@ public class CalendarModel(CampusDb db, UserManager<IdentityUser> users) : PageM
         if (maintenance && !IsStaff)
             return StatusCode(403);
 
-        var from = start.Hour * 60 + start.Minute;
-        var to = end.Hour * 60 + end.Minute;
-        if (!ModelState.IsValid || !Resources.Any(item => item.Id == resource) ||
-            day < Today || day > LastDay || day.ToDateTime(start) <= CampusNow ||
-            from < Opens || to > Closes || from >= to || from % Step != 0 || to % Step != 0 ||
-            start.Ticks % TimeSpan.TicksPerMinute != 0 || end.Ticks % TimeSpan.TicksPerMinute != 0 ||
-            (!maintenance && to - from > MaxDuration))
-            return await InvalidAsync(400, "Выберите будущее время с шагом 30 минут между 08:00 и 20:00. Бронь действует до трёх часов.", resource, day);
-
         reason = reason?.Trim();
         if (maintenance && (string.IsNullOrEmpty(reason) || reason.Length > 160))
             return await InvalidAsync(400, "Укажите причину закрытия длиной до 160 символов.", resource, day);
 
-        var booking = new CampusIstu.Data.Booking
-        {
-            OwnerId = UserId, ResourceId = resource, Day = day, StartMinute = from, EndMinute = to,
-            Maintenance = maintenance, Reason = maintenance ? reason : null
-        };
-        for (var minute = from; minute < to; minute += Step)
-            booking.Slots.Add(new BookingSlot { ResourceId = resource, Day = day, Minute = minute });
+        var booking = BookingRules.Create(resource, UserId, day, start, end, maintenance, maintenance ? reason : null);
+        if (!ModelState.IsValid || booking is null)
+            return await InvalidAsync(400, "Выберите будущее время с шагом 30 минут между 08:00 и 20:00. Бронь действует до трёх часов.", resource, day);
 
         db.Bookings.Add(booking);
         try
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 })
+        catch (DbUpdateException ex) when (HasSlotConflict(ex))
         {
             db.ChangeTracker.Clear();
             return await InvalidAsync(409, "Этот интервал уже занят. Выберите другое время.", resource, day);
@@ -90,7 +61,7 @@ public class CalendarModel(CampusDb db, UserManager<IdentityUser> users) : PageM
 
     public async Task<IActionResult> OnPostCancelAsync(int id)
     {
-        var booking = await db.Bookings.Include(item => item.Slots)
+        var booking = await db.Bookings.Include(item => item.Slots).Include(item => item.Ticket)
             .SingleOrDefaultAsync(item => item.Id == id && item.OwnerId == UserId);
         if (booking is null)
             return NotFound();
@@ -98,6 +69,21 @@ public class CalendarModel(CampusDb db, UserManager<IdentityUser> users) : PageM
         {
             booking.Cancelled = true;
             db.RemoveRange(booking.Slots);
+            if (booking.Ticket is { } ticket)
+            {
+                var text = $"Обслуживание отменено: {ResourceName(booking.ResourceId)}, {Interval(booking)}.";
+                ticket.History.Add(new TicketEvent { Actor = User.Identity!.Name!, CreatedAt = DateTime.UtcNow, Text = text });
+                db.Notifications.Add(new PortalNotification { RecipientId = ticket.OwnerId, Text = text, Link = $"/requests/{ticket.Id}" });
+            }
+            else if (!booking.Maintenance)
+            {
+                db.Notifications.Add(new PortalNotification
+                {
+                    RecipientId = booking.OwnerId,
+                    Text = $"Бронь отменена: {ResourceName(booking.ResourceId)}, {Interval(booking)}.",
+                    Link = CalendarUrl(booking.ResourceId, booking.Day)
+                });
+            }
             try
             {
                 await db.SaveChangesAsync();
@@ -112,9 +98,7 @@ public class CalendarModel(CampusDb db, UserManager<IdentityUser> users) : PageM
     }
 
     public string? Error { get; private set; }
-    public static string Time(int minute) => $"{minute / 60:00}:{minute % 60:00}";
     public static bool IsUpcoming(CampusIstu.Data.Booking item) => item.Day.ToDateTime(new TimeOnly(item.StartMinute / 60, item.StartMinute % 60)) > CampusNow;
-    public static string ResourceName(int id) => Resources.First(item => item.Id == id).Name;
 
     private async Task<IActionResult> InvalidAsync(int status, string message, int resource, DateOnly day)
     {

@@ -10,7 +10,7 @@
     </nav>
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <a class="official" href="/account">@User.Identity.Name</a>
+        <div class="header-account"><a href="/notifications">Уведомления</a> <a class="official" href="/account">@User.Identity.Name</a></div>
     }
     else
     {

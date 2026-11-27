@@ -1,6 +1,7 @@
 @page "/booking"
 @model CampusIstu.Pages.Booking.CalendarModel
 @using CampusIstu.Pages.Booking
+@using CampusIstu.Data
 @{
     Layout = "/Pages/_Layout.cshtml";
     ViewData["Title"] = "Бронирование";
@@ -13,12 +14,12 @@
     @if (Model.Error is { } error) { <p class="booking-notice error" role="alert">@error</p> }
     <form method="get" action="/booking" class="schedule-filters">
         <label>Ресурс <select name="resource">
-        @foreach (var resource in CalendarModel.Resources)
+        @foreach (var resource in BookingRules.Resources)
         {
             <option value="@resource.Id" selected="@(resource.Id == Model.Selected.Id)">@resource.Type · @resource.Name</option>
         }
         </select></label>
-        <label>Дата недели <input name="week" type="date" min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.LastDay.ToString("yyyy-MM-dd")" value="@((Model.Week < Model.Today ? Model.Today : Model.Week).ToString("yyyy-MM-dd"))"></label>
+        <label>Дата недели <input name="week" type="date" min="@BookingRules.Today.ToString("yyyy-MM-dd")" max="@BookingRules.LastDay.ToString("yyyy-MM-dd")" value="@((Model.Week < BookingRules.Today ? BookingRules.Today : Model.Week).ToString("yyyy-MM-dd"))"></label>
         <button class="button" type="submit">Показать неделю</button>
     </form>
     <h2>@Model.Selected.Name</h2>
@@ -28,7 +29,7 @@
         {
             <article class="card">
                 <h3>@day.Day.ToString("ddd, dd.MM", culture)</h3>
-                @if (day.Day < Model.Today || day.Day > Model.LastDay)
+                @if (day.Day < BookingRules.Today || day.Day > BookingRules.LastDay)
                 {
                     <p>Недоступно</p>
                 }
@@ -36,8 +37,8 @@
                 {
                     @foreach (var period in day.Periods)
                     {
-                        var elapsed = day.Day == Model.Today && period.End <= CalendarModel.CampusNow.TimeOfDay.TotalMinutes;
-                        <p>@CalendarModel.Time(period.Start)–@CalendarModel.Time(period.End)<br><strong>@(elapsed ? "Время прошло" : period.Status)</strong></p>
+                        var elapsed = day.Day == BookingRules.Today && period.End <= BookingRules.CampusNow.TimeOfDay.TotalMinutes;
+                        <p>@BookingRules.Time(period.Start)–@BookingRules.Time(period.End)<br><strong>@(elapsed ? "Время прошло" : period.Status)</strong></p>
                     }
                 }
             </article>
@@ -48,7 +49,7 @@
         <p>С 08:00 до 20:00. Шаг — 30 минут. Одна бронь — до трёх часов.</p>
         <form class="ticket-form" method="post" asp-page-handler="Reserve">
             <input type="hidden" name="resource" value="@Model.Selected.Id">
-            <label>День <input type="date" name="day" min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.LastDay.ToString("yyyy-MM-dd")" value="@((Model.Week < Model.Today ? Model.Today : Model.Week).ToString("yyyy-MM-dd"))" required></label>
+            <label>День <input type="date" name="day" min="@BookingRules.Today.ToString("yyyy-MM-dd")" max="@BookingRules.LastDay.ToString("yyyy-MM-dd")" value="@((Model.Week < BookingRules.Today ? BookingRules.Today : Model.Week).ToString("yyyy-MM-dd"))" required></label>
             <label>Начало <input type="time" name="start" min="08:00" max="19:30" step="1800" required></label>
             <label>Конец <input type="time" name="end" min="08:30" max="20:00" step="1800" required></label>
             @if (Model.IsStaff)
@@ -66,9 +67,10 @@
             @foreach (var booking in Model.History)
             {
                 <article class="card">
-                    <h3>@CalendarModel.ResourceName(booking.ResourceId)</h3>
-                    <p>@booking.Day.ToString("dd.MM.yyyy") · @CalendarModel.Time(booking.StartMinute)–@CalendarModel.Time(booking.EndMinute)</p>
+                    <h3>@BookingRules.ResourceName(booking.ResourceId)</h3>
+                    <p>@booking.Day.ToString("dd.MM.yyyy") · @BookingRules.Time(booking.StartMinute)–@BookingRules.Time(booking.EndMinute)</p>
                     <p>@(booking.Cancelled ? "Отменено" : booking.Maintenance ? "Обслуживание" : "Подтверждено") @booking.Reason</p>
+                    @if (booking.TicketId is int ticketId) { <p><a href="/requests/@ticketId">Заявка №@ticketId</a></p> }
                     @if (!booking.Cancelled && CalendarModel.IsUpcoming(booking))
                     {
                         <form method="post" asp-page-handler="Cancel" asp-route-id="@booking.Id">

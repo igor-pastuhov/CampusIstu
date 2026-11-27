@@ -49,7 +49,12 @@ namespace CampusIstu.Data.Migrations
                     b.Property<int>("StartMinute")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TicketId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TicketId");
 
                     b.ToTable("Bookings");
                 });
@@ -73,6 +78,35 @@ namespace CampusIstu.Data.Migrations
                     b.HasIndex("BookingId");
 
                     b.ToTable("BookingSlot");
+                });
+
+            modelBuilder.Entity("CampusIstu.Data.PortalNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Link")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("CampusIstu.Data.Ticket", b =>
@@ -102,6 +136,9 @@ namespace CampusIstu.Data.Migrations
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("ResourceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Room")
                         .IsRequired()
@@ -336,6 +373,15 @@ namespace CampusIstu.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("CampusIstu.Data.Booking", b =>
+                {
+                    b.HasOne("CampusIstu.Data.Ticket", "Ticket")
+                        .WithMany()
+                        .HasForeignKey("TicketId");
+
+                    b.Navigation("Ticket");
                 });
 
             modelBuilder.Entity("CampusIstu.Data.BookingSlot", b =>

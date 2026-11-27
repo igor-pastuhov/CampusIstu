@@ -45,3 +45,4 @@ footer{background:var(--navy);color:white;padding-block:2rem}footer strong{font-
 .booking-notice.error{border-color:#aa3030}
 .ticket-form .maintenance-toggle{display:flex;align-items:center;gap:.5rem}
 @media(max-width:900px){.booking-calendar{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}}
+.header-account{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
