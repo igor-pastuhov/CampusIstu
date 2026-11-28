@@ -46,3 +46,4 @@ footer{background:var(--navy);color:white;padding-block:2rem}footer strong{font-
 .ticket-form .maintenance-toggle{display:flex;align-items:center;gap:.5rem}
 @media(max-width:900px){.booking-calendar{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}}
 .header-account{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+.demo-banner{background:#d9f5f5;color:#102c3d;text-align:center;padding:.55rem 1rem;font-weight:650}

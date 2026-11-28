@@ -1,0 +1,16 @@
+services:
+  campus:
+    build: .
+    environment:
+      Campus__Demo: "true"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "${CAMPUS_SECURE_COOKIES:-false}"
+      Campus__SecureCookies: "${CAMPUS_SECURE_COOKIES:-false}"
+      Campus__ResetIntervalSeconds: "${CAMPUS_RESET_INTERVAL_SECONDS:-3600}"
+    ports:
+      - "127.0.0.1:${CAMPUS_PORT:-5183}:8080"
+    volumes:
+      - campus-demo:/data
+    restart: unless-stopped
+
+volumes:
+  campus-demo:

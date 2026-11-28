@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CampusIstu.Pages.Support;
 
-public class AccountModel(SignInManager<IdentityUser> signIn, IWebHostEnvironment environment) : PageModel
+public class AccountModel(SignInManager<IdentityUser> signIn, IWebHostEnvironment environment, IConfiguration configuration) : PageModel
 {
-    public bool IsDemo => environment.IsDevelopment();
+    public bool IsDemo => environment.IsDevelopment() || configuration.GetValue<bool>("Campus:Demo");
 
     [BindProperty, Required, StringLength(100)]
     public string Login { get; set; } = "";

@@ -1,3 +1,8 @@
+@inject IConfiguration Configuration
+@if (Configuration.GetValue<bool>("Campus:Demo"))
+{
+    <aside class="demo-banner">Демо с общими аккаунтами. Используйте вымышленные данные. Заявки и брони регулярно удаляются.</aside>
+}
 <header class="shell header">
     <a class="brand" href="/"><strong>ИжГТУ<span>.</span></strong><span>Кампус</span></a>
     <nav aria-label="Основное меню">
