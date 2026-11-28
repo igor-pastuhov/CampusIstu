@@ -1,0 +1,25 @@
+services:
+  campus:
+    environment:
+      Campus__Provider: PostgreSQL
+      ConnectionStrings__CampusDemoPostgres: "Host=db;Database=campus_demo;Username=campus_demo;Password=local-demo"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: campus_demo
+      POSTGRES_USER: campus_demo
+      POSTGRES_PASSWORD: local-demo
+    volumes:
+      - postgres-demo:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus_demo -d campus_demo"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-demo:

@@ -204,6 +204,9 @@ def main():
         env = dict(os.environ, ASPNETCORE_ENVIRONMENT="Development",
                    ConnectionStrings__Campus=f"Data Source={Path(temp) / 'campus.db'}",
                    Logging__LogLevel__Default="Warning")
+        if postgres := os.environ.get("CAMPUS_TEST_POSTGRES"):
+            env["Campus__Provider"] = "PostgreSQL"
+            env["ConnectionStrings__CampusPostgres"] = postgres
         with log_path.open("wb") as log, subprocess.Popen(
             ["dotnet", "bin/Debug/net10.0/CampusIstu.dll", "--urls", base], env=env,
             stdout=log, stderr=subprocess.STDOUT,

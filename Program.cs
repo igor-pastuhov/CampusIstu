@@ -26,7 +26,22 @@ if (builder.Configuration["Campus:DataDirectory"] is not null)
 
 builder.Services.AddRazorPages(options =>
     options.Conventions.AddPageRoute("/Support/Requests", "requests/new"));
-builder.Services.AddDbContext<CampusDb>(options => options.UseSqlite(connection));
+switch (builder.Configuration["Campus:Provider"]?.ToLowerInvariant())
+{
+    case null:
+    case "sqlite":
+        builder.Services.AddDbContext<CampusDb>(options => options.UseSqlite(connection));
+        break;
+    case "postgresql":
+        var key = isDemo ? "CampusDemoPostgres" : "CampusPostgres";
+        var postgres = builder.Configuration.GetConnectionString(key);
+        if (string.IsNullOrWhiteSpace(postgres))
+            throw new InvalidOperationException($"Configure ConnectionStrings:{key} to use PostgreSQL.");
+        builder.Services.AddDbContext<CampusDb, PostgresCampusDb>(options => options.UseNpgsql(postgres));
+        break;
+    default:
+        throw new InvalidOperationException("Campus:Provider must be SQLite or PostgreSQL.");
+}
 builder.Services.AddIdentity<IdentityUser, IdentityRole>()
     .AddEntityFrameworkStores<CampusDb>();
 var secureCookies = builder.Configuration.GetValue<bool>("Campus:SecureCookies");

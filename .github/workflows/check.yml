@@ -25,3 +25,28 @@ jobs:
           docker compose exec -T campus test -s /data/campus-public-demo.db
       - if: failure()
         run: docker compose logs
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: campus_test
+          POSTGRES_USER: campus_test
+          POSTGRES_PASSWORD: local-test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U campus_test -d campus_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build
+      - run: python3 tests/support_flow.py
+        env:
+          CAMPUS_TEST_POSTGRES: "Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Database=campus_test;Username=campus_test;Password=local-test"

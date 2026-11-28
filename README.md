@@ -76,3 +76,17 @@ docker compose up -d --build
 ```sh
 docker compose down
 ```
+
+## PostgreSQL
+
+SQLite используется по умолчанию. Чтобы запустить отдельное демо с PostgreSQL:
+
+```sh
+docker compose -p campus-postgres -f compose.yaml -f compose.postgres.yaml up -d --build
+```
+
+Если порт 5183 уже занят демо SQLite, задайте переменную CAMPUS_PORT=5185 перед запуском Compose. Проект Compose campus-postgres создаёт собственные тома и базу, а приложение применяет миграции PostgreSQL при запуске. Порт базы доступен только внутри сети Compose. Учебные учётные данные те же.
+
+При запуске приложения вне Compose выберите Campus__Provider=PostgreSQL и задайте ConnectionStrings__CampusPostgres. В публичном деморежиме используется отдельный параметр ConnectionStrings__CampusDemoPostgres. Создайте под него отдельную базу: периодический сброс очищает таблицы именно в этой базе. Существующие данные SQLite остаются на месте. PostgreSQL запускается с новой базой.
+
+При изменении модели создайте миграции для CampusDb и PostgresCampusDb. CI проверяет одинаковые HTTP-сценарии на обеих базах. Составной ключ интервалов защищает от пересекающихся броней, а приложение преобразует отказ базы в HTTP 409.

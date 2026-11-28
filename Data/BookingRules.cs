@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CampusIstu.Data;
 
@@ -53,5 +54,6 @@ public static class BookingRules
     }
 
     public static bool HasSlotConflict(DbUpdateException error) =>
-        error.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 };
+        error.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 }
+            or PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_BookingSlot" };
 }

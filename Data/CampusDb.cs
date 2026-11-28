@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusIstu.Data;
 
-public class CampusDb(DbContextOptions<CampusDb> options) : IdentityDbContext(options)
+public class CampusDb(DbContextOptions options) : IdentityDbContext(options)
 {
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Booking> Bookings => Set<Booking>();
